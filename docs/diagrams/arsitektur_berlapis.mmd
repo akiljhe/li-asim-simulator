@@ -1,0 +1,23 @@
+flowchart TB
+    subgraph Client["Lapisan Presentasi (Browser Modern)"]
+        React["React.js (Vite) + Tailwind CSS + Recharts\nRoute Guard RBAC & Banner Disclaimer Permanen"]
+    end
+
+    subgraph Backend["Lapisan Aplikasi (Laravel 13 REST API /api/v1)"]
+        MW["SecurityHeaders + Sanctum + EnsureActiveMfaSession + CheckPermission (RBAC)"]
+        CTRL["REST Controllers\nAuth | User | Permohonan | Dokumen | Checklist | Persetujuan | Audit | Laporan"]
+        SVC["Service Layer (Aturan Bisnis)\nAuthService | WorkflowService | AuditService | RiwayatPerubahanService"]
+        CMD["Artisan Scheduler\nliasim:kedaluwarsakan (> 7 hari)"]
+    end
+
+    subgraph Data["Lapisan Data & Penyimpanan"]
+        PG["PostgreSQL 16/18\n9 Tabel + Enum + Sequence + CHECK + Trigger Append-Only"]
+        FS["Private Storage\nstorage/app/private/dokumen/"]
+    end
+
+    React -->|HTTPS/JSON Bearer Token| MW
+    MW --> CTRL
+    CTRL --> SVC
+    CMD --> SVC
+    SVC --> PG
+    CTRL --> FS

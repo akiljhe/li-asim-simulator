@@ -1,0 +1,221 @@
+openapi: 3.0.3
+info:
+  title: LI-ASIM REST API
+  version: 1.0.0
+  description: |
+    SIMULATOR PEMBELAJARAN – Data sintetis. Bukan pengganti prosedur hukum yang sebenarnya.
+    REST API terversi (`/api/v1`) untuk Simulator Administrasi, Persetujuan, dan Audit Lawful Interception (LI-ASIM).
+servers:
+  - url: http://127.0.0.1:8000/api/v1
+    description: Server Lokal Pengembangan
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Sanctum Token
+paths:
+  /health:
+    get:
+      summary: Status kesehatan API dan disclaimer simulator
+      responses:
+        '200': { description: OK }
+  /auth/login:
+    post:
+      summary: UC-01 Langkah 1 - Verifikasi nama pengguna dan kata sandi
+      responses:
+        '200': { description: Kredensial valid, mengembalikan temp_token untuk MFA }
+        '401': { description: Kredensial salah }
+        '423': { description: Akun terkunci 15 menit setelah 5 kali gagal }
+  /auth/mfa/verifikasi:
+    post:
+      summary: UC-01 Langkah 2 - Verifikasi kode TOTP atau kode cadangan
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Token sesi aktif Sanctum diterbitkan }
+        '401': { description: Kode MFA tidak valid }
+  /auth/mfa/setup:
+    post:
+      summary: Siapkan rahasia TOTP dan QR code SVG
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Secret TOTP dan QR SVG }
+  /auth/mfa/aktifkan:
+    post:
+      summary: Konfirmasi aktivasi MFA dan terbitkan 8 kode cadangan
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: MFA aktif }
+  /auth/mfa/nonaktifkan:
+    post:
+      summary: Nonaktifkan MFA dengan konfirmasi kata sandi
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: MFA nonaktif }
+  /auth/me:
+    get:
+      summary: Profil pengguna aktif dan daftar hak akses RBAC
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Data profil }
+  /auth/logout:
+    post:
+      summary: Hapus token sesi aktif dan catat LOGOUT di audit_log
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Logout berhasil }
+  /roles:
+    get:
+      summary: Daftar 6 peran RBAC (ADMIN)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Daftar peran }
+  /users:
+    get:
+      summary: UC-02 Daftar pengguna (ADMIN)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Daftar pengguna terpaginasi }
+    post:
+      summary: UC-02 Tambah pengguna baru (ADMIN)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '201': { description: Pengguna dibuat }
+  /users/{id}:
+    put:
+      summary: UC-02 Ubah data/peran pengguna dan catat riwayat_perubahan (ADMIN)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Pengguna diperbarui }
+  /users/{id}/status:
+    patch:
+      summary: UC-02 Aktifkan/nonaktifkan pengguna secara logis (ADMIN)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Status diperbarui }
+  /permohonan:
+    get:
+      summary: UC-09 Daftar permohonan simulasi (filter status/urgensi/instansi/q)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Daftar permohonan }
+    post:
+      summary: UC-03 Buat permohonan DRAFT baru dengan nomor otomatis LI-AAAA-NNNN (PEMOHON)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '201': { description: Permohonan dibuat }
+  /permohonan/{id}:
+    get:
+      summary: UC-09 Detail permohonan lengkap beserta dokumen, checklist, persetujuan, dan linimasa
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Detail permohonan }
+    put:
+      summary: UC-03 Ubah permohonan berstatus DRAFT/DIKEMBALIKAN dan catat riwayat_perubahan (PEMOHON)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Permohonan diperbarui }
+  /permohonan/{id}/dokumen:
+    post:
+      summary: UC-04 Unggah dokumen pendukung (PDF/JPG/PNG, maks 5 MB, storage non-publik)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '201': { description: Dokumen tersimpan }
+  /dokumen/{id}/unduh:
+    get:
+      summary: Unduh dokumen pendukung secara aman
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Stream berkas }
+  /permohonan/{id}/ajukan:
+    post:
+      summary: UC-05 Ajukan permohonan DRAFT -> DIAJUKAN (PEMOHON)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Permohonan diajukan }
+  /permohonan/{id}/ajukan-ulang:
+    post:
+      summary: UC-05 Ajukan ulang permohonan DIKEMBALIKAN -> DIAJUKAN (PEMOHON)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Permohonan diajukan ulang }
+  /permohonan/{id}/pemeriksaan/mulai:
+    post:
+      summary: UC-06 Mulai pemeriksaan dokumen DIAJUKAN -> PEMERIKSAAN_DOKUMEN (PEMERIKSA)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Pemeriksaan dimulai }
+  /permohonan/{id}/checklist:
+    put:
+      summary: UC-06 Simpan penilaian item checklist kelengkapan (PEMERIKSA)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Checklist diperbarui }
+  /permohonan/{id}/pemeriksaan/lengkap:
+    post:
+      summary: UC-06 Nyatakan lengkap PEMERIKSAAN_DOKUMEN -> MENUNGGU_L1 (PEMERIKSA)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Diteruskan ke L1 }
+  /permohonan/{id}/pemeriksaan/kembalikan:
+    post:
+      summary: UC-06 Kembalikan ke pemohon PEMERIKSAAN_DOKUMEN -> DIKEMBALIKAN dengan catatan wajib (PEMERIKSA)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Dikembalikan ke pemohon }
+  /permohonan/{id}/persetujuan-l1:
+    post:
+      summary: UC-07 Keputusan Level 1 SETUJU/TOLAK dengan alasan wajib & cek SoD (PENYETUJU_L1)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Keputusan L1 tercatat }
+        '403': { description: Ditolak karena status salah atau melanggar SoD }
+  /permohonan/{id}/persetujuan-l2:
+    post:
+      summary: UC-08 Keputusan Level 2 SETUJU/TOLAK dengan alasan wajib & cek SoD (PENYETUJU_L2)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Keputusan L2 tercatat }
+        '403': { description: Ditolak karena status salah atau melanggar SoD }
+  /permohonan/{id}/riwayat-status:
+    get:
+      summary: UC-09 Linimasa perpindahan status permohonan
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Daftar riwayat_status }
+  /audit-log:
+    get:
+      summary: UC-10 Telusuri audit trail append-only read-only (AUDITOR)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Daftar audit_log terpaginasi }
+  /audit-log/verifikasi-rantai:
+    post:
+      summary: UC-10 Verifikasi integritas seluruh rantai hash SHA-256 audit_log (AUDITOR)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Hasil verifikasi rantai }
+  /riwayat-perubahan:
+    get:
+      summary: UC-11 Lihat riwayat perubahan data per kolom sebelum/sesudah
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Daftar riwayat_perubahan }
+  /dashboard:
+    get:
+      summary: Statistik dashboard per peran, tren 30 hari, antrean kerja, aktivitas terbaru
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Data dashboard }
+  /laporan:
+    get:
+      summary: UC-12 Laporan administrasi terfilter (ADMIN, PENYETUJU_L2, AUDITOR)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Data laporan }
+  /laporan/ekspor:
+    get:
+      summary: UC-12 Ekspor laporan dalam format CSV atau PDF (format=csv|pdf)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Berkas CSV atau PDF }
