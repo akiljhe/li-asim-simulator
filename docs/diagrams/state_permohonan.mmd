@@ -1,0 +1,16 @@
+stateDiagram-v2
+    [*] --> DRAFT: buat (PEMOHON)
+    DRAFT --> DIAJUKAN: ajukan
+    DIAJUKAN --> PEMERIKSAAN_DOKUMEN: pemeriksa memproses
+    PEMERIKSAAN_DOKUMEN --> MENUNGGU_L1: semua checklist lengkap
+    PEMERIKSAAN_DOKUMEN --> DIKEMBALIKAN: ada item tidak lengkap (catatan wajib)
+    DIKEMBALIKAN --> DIAJUKAN: ajukan ulang (PEMOHON)
+    MENUNGGU_L1 --> MENUNGGU_L2: L1 setuju (alasan wajib, SoD)
+    MENUNGGU_L1 --> DITOLAK: L1 tolak (alasan wajib)
+    MENUNGGU_L1 --> KEDALUWARSA: > 7 hari (sistem)
+    MENUNGGU_L2 --> DISETUJUI: L2 setuju (alasan wajib, SoD)
+    MENUNGGU_L2 --> DITOLAK: L2 tolak (alasan wajib)
+    MENUNGGU_L2 --> KEDALUWARSA: > 7 hari (sistem)
+    DISETUJUI --> [*]
+    DITOLAK --> [*]
+    KEDALUWARSA --> [*]
