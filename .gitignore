@@ -1,0 +1,29 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Env & secrets
+.env
+backend/.env
+frontend/.env
+*.key
+
+# Dependencies
+backend/vendor/
+frontend/node_modules/
+
+# Build & cache
+frontend/dist/
+backend/.phpunit.result.cache
+backend/storage/app/private/dokumen/*
+!backend/storage/app/private/dokumen/.gitignore
+backend/storage/logs/*.log
+backend/storage/framework/cache/data/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*
+backend/bootstrap/cache/*.php
+!backend/bootstrap/cache/.gitignore
+
+# Packaging
+*.zip
+*.rar
