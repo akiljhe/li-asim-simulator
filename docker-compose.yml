@@ -1,0 +1,56 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: liasim-postgres
+    environment:
+      POSTGRES_DB: liasim
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: liasim_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - liasim_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d liasim"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    image: php:8.3-cli-alpine
+    container_name: liasim-backend
+    working_dir: /var/www/html
+    volumes:
+      - ./backend:/var/www/html
+    ports:
+      - "8000:8000"
+    environment:
+      APP_ENV: local
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: liasim
+      DB_USERNAME: postgres
+      DB_PASSWORD: liasim_dev_password
+      FRONTEND_URL: http://localhost:5173
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: sh -c "apk add --no-cache postgresql-dev && docker-php-ext-install pdo_pgsql && php artisan migrate --seed --force && php artisan serve --host=0.0.0.0 --port=8000"
+
+  frontend:
+    image: node:22-alpine
+    container_name: liasim-frontend
+    working_dir: /app
+    volumes:
+      - ./frontend:/app
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_API_BASE_URL: http://localhost:8000/api/v1
+    depends_on:
+      - backend
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 5173"
+
+volumes:
+  liasim_pgdata:
